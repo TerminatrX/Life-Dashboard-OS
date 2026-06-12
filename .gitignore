@@ -1,0 +1,25 @@
+# dependencies
+node_modules/
+.venv/
+
+# builds
+.next/
+out/
+dist/
+
+# python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# env & secrets — keep the example, never the real thing
+.env
+.env.*
+!.env.example
+
+# misc
+coverage/
+*.tsbuildinfo
+.DS_Store
