@@ -34,10 +34,12 @@ commands, and CI enforces quality from commit one.
 `infra/docker/api.Dockerfile`, `.github/workflows/ci.yml`, `.env.example`
 
 **Testing requirements:** One trivial test per app proving the harnesses run; compose
-healthchecks on all five services.
+healthchecks on postgres/redis/api (the worker is observable via heartbeat logs — it
+exposes no port to probe).
 
-**Definition of done:** Fresh clone → `pnpm install && docker compose up` → web on
-:3000, `/healthz` 200, worker logs heartbeat; CI green on a PR.
+**Definition of done:** Fresh clone → `pnpm install && docker compose up` →
+`/healthz` 200, worker logs heartbeat; web on :3000 via native `pnpm dev` (the
+recommended path on Windows) or `docker compose --profile full up`; CI green on a PR.
 
 ---
 

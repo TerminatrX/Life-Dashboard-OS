@@ -27,13 +27,18 @@ Recommendations over dashboards — see [CLAUDE.md](CLAUDE.md) for principles,
 
 ```sh
 pnpm install                # JS workspace deps
-cp .env.example .env        # local config (defaults work out of the box)
 docker compose up -d        # postgres, redis, api, worker
 pnpm dev                    # Next.js dev server → http://localhost:3000
 ```
 
 The dashboard at `http://localhost:3000` shows the live API status — if it says
 `ok`, the whole skeleton is wired.
+
+**Configuration:** defaults work out of the box; no `.env` needed. To override,
+each app loads its own file (a repo-root `.env` is read by *neither* app):
+
+- `apps/api/.env` — FastAPI/worker settings (see `.env.example` for variables)
+- `apps/web/.env.local` — Next.js (e.g. `API_URL`)
 
 **Fully dockerized web** (slower on Windows; the native `pnpm dev` flow above is
 recommended): `docker compose --profile full up`

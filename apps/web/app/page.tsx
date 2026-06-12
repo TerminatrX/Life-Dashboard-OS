@@ -6,7 +6,11 @@ const API_URL = process.env.API_URL ?? "http://localhost:8000";
 
 async function getApiStatus(): Promise<string> {
   try {
-    const res = await fetch(`${API_URL}/healthz`, { cache: "no-store" });
+    const res = await fetch(`${API_URL}/healthz`, {
+      cache: "no-store",
+      // A hung (not down) API must not block the render indefinitely.
+      signal: AbortSignal.timeout(3000),
+    });
     if (!res.ok) return "unhealthy";
     const body = (await res.json()) as { status: string };
     return body.status;

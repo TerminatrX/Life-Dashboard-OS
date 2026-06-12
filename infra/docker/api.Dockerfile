@@ -17,6 +17,10 @@ RUN uv sync --frozen --no-dev --no-install-project
 COPY apps/api/src ./src
 RUN uv sync --frozen --no-dev
 
+# Run as non-root: this image will eventually handle OAuth tokens (E3+).
+RUN groupadd -r app && useradd -r -g app -d /srv/api app
+USER app
+
 ENV PATH="/srv/api/.venv/bin:$PATH"
 EXPOSE 8000
 
