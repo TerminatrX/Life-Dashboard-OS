@@ -1,5 +1,6 @@
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -21,6 +22,36 @@ class Settings(BaseSettings):
     env: str = "development"
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/lifedash"
     redis_url: str = "redis://localhost:6379/0"
+
+    # --- Auth (E1). Two modes:
+    #   "local" (default): single-user app on this machine; no login. The
+    #     perimeter is loopback-only port binding, and the mode is refused
+    #     when ENV=production (see deps.require_user).
+    #   "clerk": Clerk JWT verification + owner allowlist, for a future web
+    #     deployment. The Clerk settings below then become required; endpoints
+    #     fail closed (503) until they are set. See docs/setup-deploy.md.
+    auth_mode: Literal["local", "clerk"] = "local"
+    # Clerk instance issuer, e.g. https://your-slug.clerk.accounts.dev
+    clerk_issuer: str = ""
+    # Optional explicit JWKS URL; derived from the issuer when empty.
+    clerk_jwks_url: str = ""
+    # Comma-separated origins allowed as the token's `azp` (authorized party).
+    # Empty disables the check (fine for MVP; tighten on deploy).
+    clerk_authorized_parties: str = ""
+    # Single-user allowlist: the only email allowed through `require_user`.
+    owner_email: str = ""
+    # Shared secret for system-scoped endpoints (worker -> API).
+    system_api_secret: str = ""
+
+    @property
+    def resolved_jwks_url(self) -> str:
+        if self.clerk_jwks_url:
+            return self.clerk_jwks_url
+        return f"{self.clerk_issuer.rstrip('/')}/.well-known/jwks.json"
+
+    @property
+    def authorized_parties(self) -> tuple[str, ...]:
+        return tuple(p.strip() for p in self.clerk_authorized_parties.split(",") if p.strip())
 
 
 @lru_cache

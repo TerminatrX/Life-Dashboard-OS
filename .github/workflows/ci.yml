@@ -24,7 +24,15 @@ jobs:
       - run: pnpm --filter web lint
       - run: pnpm --filter web typecheck
       - run: pnpm --filter web test
+      # Local mode (the shipped default): no Clerk env at all.
       - run: pnpm --filter web build
+      # Clerk mode: placeholder keys keep the dormant auth path compiling.
+      # Syntactically valid publishable key per Clerk's CI docs; the secret
+      # is never used at build time but gates lib/auth-mode.ts.
+      - run: pnpm --filter web build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: pk_test_Y2xlcmsuZXhhbXBsZS5jb20k
+          CLERK_SECRET_KEY: sk_test_placeholder
 
   api:
     name: API (ruff, mypy, pytest)

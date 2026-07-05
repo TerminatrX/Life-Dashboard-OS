@@ -7,6 +7,7 @@
   },
   "scripts": {
     "dev": "pnpm --filter web dev",
+    "local": "docker compose up -d && pnpm --filter web dev",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",

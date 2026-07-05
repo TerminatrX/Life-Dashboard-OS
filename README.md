@@ -27,12 +27,19 @@ Recommendations over dashboards — see [CLAUDE.md](CLAUDE.md) for principles,
 
 ```sh
 pnpm install                # JS workspace deps
-docker compose up -d        # postgres, redis, api, worker
-pnpm dev                    # Next.js dev server → http://localhost:3000
+pnpm local                  # compose up (postgres, redis, api, worker) + web dev server
 ```
 
-The dashboard at `http://localhost:3000` shows the live API status — if it says
-`ok`, the whole skeleton is wired.
+Then open `http://localhost:3000`. The dashboard shows the live API status —
+if it says `ok`, the whole skeleton is wired. No accounts, no sign-up, no
+`.env` file needed.
+
+**Local-first (E1):** this is a single-user app that lives on your machine.
+`AUTH_MODE=local` (the default) means no login; the API and web ports bind to
+`127.0.0.1` only, and local mode refuses to run with `ENV=production`. The
+full Clerk auth flow (sign-in wall, owner-email allowlist, JWT verification)
+is built, tested, and dormant — setting Clerk keys turns it on if the app
+ever moves to the web ([docs/setup-deploy.md](docs/setup-deploy.md)).
 
 **Configuration:** defaults work out of the box; no `.env` needed. To override,
 each app loads its own file (a repo-root `.env` is read by *neither* app):
@@ -57,12 +64,13 @@ uv run ruff check . ; uv run mypy      # lint + types
 
 ```
 apps/
-  web/        Next.js app — dashboard UI
+  web/        Next.js app — dashboard UI (Clerk auth, owner allowlist)
   api/        FastAPI app + worker (one Docker image, two entrypoints)
-    src/app/  Python package ("app.main", "app.worker", "app.core.*")
+    src/app/  Python package ("app.main", "app.worker", "app.core.*",
+              "app.modules.auth" — Clerk JWT + system-secret dependencies)
 packages/     Cross-language contracts (OpenAPI → TS client, lands in E2)
-infra/        Dockerfiles and deploy config
-docs/         Architecture, MVP scope, epics
+infra/        Dockerfiles and deploy config (Railway config-as-code)
+docs/         Architecture, MVP scope, epics, deploy setup
 compose.yaml  Local full-stack: postgres+pgvector, redis, api, worker, web*
 ```
 
@@ -79,5 +87,10 @@ compose.yaml  Local full-stack: postgres+pgvector, redis, api, worker, web*
 
 ## Status
 
-E0 (walking skeleton) complete. Next: E1 — Clerk auth + Vercel/Railway deploy.
+E1 complete, **rescoped local-first** (owner decision, 2026-07-04): the app
+runs entirely on this machine with no login (`AUTH_MODE=local`). The web
+deployment half of E1 — Clerk allowlist auth (`require_user` /
+`require_system`), Vercel/Railway config — is built and tested but dormant;
+[docs/setup-deploy.md](docs/setup-deploy.md) activates it if the app ever
+goes to the web. Next: E2 — data foundation & contracts.
 See [docs/epics.md](docs/epics.md) for the full sequence.
