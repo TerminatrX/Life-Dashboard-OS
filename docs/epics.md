@@ -45,6 +45,15 @@ recommended path on Windows) or `docker compose --profile full up`; CI green on 
 
 ## E1 — Auth + deployed walking skeleton
 
+> **Scope change (2026-07-04, owner decision):** the app is local-first for
+> now — it lives on the owner's machine, not the web. E1 shipped with
+> `AUTH_MODE=local` as the default (no login; loopback-only ports are the
+> perimeter; the mode is refused when `ENV=production`). The Clerk allowlist
+> auth and Vercel/Railway configs below are built and tested but **dormant**;
+> docs/setup-deploy.md activates them if a web deployment returns. Later
+> epics' "on the deployed system" acceptance language reads "on the local
+> stack" until then.
+
 **Objective:** A live URL only the owner can log into, with the deploy pipeline every
 later epic rides on.
 
