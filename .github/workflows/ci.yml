@@ -35,11 +35,28 @@ jobs:
           CLERK_SECRET_KEY: sk_test_placeholder
 
   api:
-    name: API (ruff, mypy, pytest)
+    name: API (ruff, mypy, pytest + DB tests)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: apps/api
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: lifedash
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d lifedash"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://postgres:postgres@localhost:5432/lifedash
+      RUN_DB_TESTS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -50,6 +67,27 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run mypy
       - run: uv run pytest
+
+  contracts:
+    name: Contracts (drift check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm contracts
+      # If the API surface changed without regenerating packages/contracts,
+      # the working tree is dirty here and the build fails.
+      - run: git diff --exit-code -- packages/contracts
 
   docker:
     name: Docker (api image builds)

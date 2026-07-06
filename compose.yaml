@@ -33,6 +33,10 @@ services:
       context: .
       dockerfile: infra/docker/api.Dockerfile
     image: life-dashboard-os-api:dev
+    # Migrations run before serving — the local-first analog of "migrations
+    # run automatically on deploy" (docs/epics.md E2 definition of done).
+    command:
+      ["sh", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
     environment:
       ENV: development
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/lifedash
@@ -98,6 +102,8 @@ services:
     working_dir: /repo
     environment:
       API_URL: http://api:8000
+      # RSC read path (apps/web/lib/db.ts) — plain postgres:// URL, no driver suffix.
+      DATABASE_URL: postgres://postgres:postgres@postgres:5432/lifedash
       # Unset Clerk keys = local mode (no login); see apps/web/lib/auth-mode.ts.
       NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY:-}
       CLERK_SECRET_KEY: ${CLERK_SECRET_KEY:-}

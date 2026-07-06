@@ -15,6 +15,8 @@ COPY apps/api/pyproject.toml apps/api/uv.lock ./
 RUN uv sync --frozen --no-dev --no-install-project
 
 COPY apps/api/src ./src
+COPY apps/api/alembic.ini ./alembic.ini
+COPY apps/api/migrations ./migrations
 RUN uv sync --frozen --no-dev
 
 # Run as non-root: this image will eventually handle OAuth tokens (E3+).
