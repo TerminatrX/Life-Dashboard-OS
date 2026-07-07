@@ -1,0 +1,19 @@
+{
+  "name": "@lifedash/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The ONLY bridge between the Python and TS worlds: OpenAPI spec exported from FastAPI, TS types generated from it. Regenerate with `pnpm contracts` at the repo root; CI fails on drift.",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts"
+    }
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.json -o src/schema.ts"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.9.1",
+    "typescript": "^5.8.3"
+  }
+}

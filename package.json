@@ -8,6 +8,8 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "local": "docker compose up -d && pnpm --filter web dev",
+    "seed": "cd apps/api && uv run python -m app.seed",
+    "contracts": "cd apps/api && uv run python -m app.export_openapi ../../packages/contracts/openapi.json && cd ../.. && pnpm --filter @lifedash/contracts generate",
     "build": "pnpm -r build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
