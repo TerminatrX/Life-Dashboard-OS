@@ -6,15 +6,16 @@ event must render through the web RSC read path.
 """
 
 import logging
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.core.config import get_settings
 from app.core.db import session_scope
 from app.modules.auth.deps import LOCAL_OWNER_FALLBACK_EMAIL, LOCAL_OWNER_USER_ID
 from app.modules.domain.events import EventUpsert, upsert_event
-from app.modules.domain.models import User
+from app.modules.domain.models import CalendarEvent, User
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s :: %(message)s")
 logger = logging.getLogger("seed")
@@ -50,6 +51,36 @@ def run() -> None:
             ),
         )
         logger.info("seed event upserted: %s", event_id)
+
+        # Demo calendar entry so the calendar widget renders before Google
+        # Calendar is connected (real entries arrive via the E3 sync).
+        starts_at = datetime.now(tz=UTC) + timedelta(hours=2)
+        meeting_id = upsert_event(
+            session,
+            EventUpsert(
+                user_id=user.id,
+                source="manual",
+                source_id="seed-demo-meeting-1",
+                kind="meeting",
+                occurred_at=starts_at,
+                title="Demo meeting — connect Google Calendar for real ones",
+                metadata={"all_day": False},
+            ),
+        )
+        session.execute(
+            insert(CalendarEvent)
+            .values(
+                event_id=meeting_id,
+                starts_at=starts_at,
+                ends_at=starts_at + timedelta(hours=1),
+                location="Life Dashboard OS",
+            )
+            .on_conflict_do_update(
+                index_elements=[CalendarEvent.event_id],
+                set_={"starts_at": starts_at, "ends_at": starts_at + timedelta(hours=1)},
+            )
+        )
+        logger.info("seed calendar entry upserted: %s", meeting_id)
 
 
 if __name__ == "__main__":

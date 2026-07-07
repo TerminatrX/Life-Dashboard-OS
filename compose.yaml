@@ -49,6 +49,10 @@ services:
       CLERK_ISSUER: ${CLERK_ISSUER:-}
       OWNER_EMAIL: ${OWNER_EMAIL:-}
       SYSTEM_API_SECRET: ${SYSTEM_API_SECRET:-dev-system-secret}
+      # Google Calendar connector (E3) — see docs/setup-google.md.
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
     ports:
       # Loopback only: in local mode the port binding IS the auth perimeter.
       - "127.0.0.1:8000:8000"
@@ -84,6 +88,10 @@ services:
       DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/lifedash
       REDIS_URL: redis://redis:6379/0
       SYSTEM_API_SECRET: ${SYSTEM_API_SECRET:-dev-system-secret}
+      # The worker runs the 5-minute calendar poll (E3).
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:-}
     depends_on:
       api:
         condition: service_started

@@ -13,6 +13,7 @@ dependencies = [
     "alembic>=1.14",
     "psycopg[binary]>=3.2",
     "pgvector>=0.3",
+    "apscheduler>=3.10,<4",
 ]
 
 [dependency-groups]
@@ -44,6 +45,11 @@ files = ["src", "tests"]
 [[tool.mypy.overrides]]
 # pgvector ships no py.typed marker; Vector columns are typed Any at our edge.
 module = "pgvector.*"
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# apscheduler 3.x ships no type stubs (4.x will).
+module = "apscheduler.*"
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

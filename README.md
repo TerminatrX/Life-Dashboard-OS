@@ -128,14 +128,15 @@ compose.yaml  Local full-stack: postgres+pgvector, redis, api (auto-migrates),
 
 ## Status
 
-E4 (manual tasks) complete: owner-scoped CRUD at `/api/v1/tasks`, the tasks
-widget (quick-add ≤10s capture, done toggle, delete) with mutations flowing
-through server actions → typed contracts client, and the first component
-tests (jsdom). E2 gave it the foundation: schema v1 under Alembic,
-auto-migration on api start, contracts drift check in CI, RSC read path.
-The app is **local-first** (owner decision, 2026-07-04) — no login
-(`AUTH_MODE=local`), loopback-only ports; the Clerk + Vercel/Railway path is
-dormant ([docs/setup-deploy.md](docs/setup-deploy.md)). Next: E3 — calendar
-connector (needs ~15 min of Google Cloud console setup, see
-docs/epics.md E3), then E5 — the recommendation agent.
-See [docs/epics.md](docs/epics.md) for the full sequence.
+E3 (calendar connector) code-complete: OAuth connect flow with an AES-GCM
+token vault, incremental sync via `syncToken` (410 → full resync, −14/+30
+day backfill, transactional cursor), a 5-minute worker poll, the
+`reauth_required` → reconnect-banner flow for Google's weekly testing-mode
+token expiry, and the calendar widget. **One manual step remains:**
+[docs/setup-google.md](docs/setup-google.md) (~15 min of Google Cloud
+console clicks) — until then the widget shows a setup hint and everything
+else works. Also done: E4 tasks (quick-add widget + owner-scoped CRUD),
+E2 data foundation (Alembic schema v1, contracts drift check, RSC reads).
+Local-first (`AUTH_MODE=local`), Clerk/deploy dormant
+([docs/setup-deploy.md](docs/setup-deploy.md)). Next: E5 — the
+recommendation agent. See [docs/epics.md](docs/epics.md).

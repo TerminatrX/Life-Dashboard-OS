@@ -34,6 +34,29 @@ export async function recentEvents(limit = 5): Promise<EventRow[]> {
   `;
 }
 
+export type CalendarEventRow = {
+  id: string;
+  title: string;
+  starts_at: Date;
+  ends_at: Date;
+  location: string | null;
+  all_day: boolean;
+};
+
+// Today's remaining + upcoming week, soonest first.
+export async function upcomingCalendarEvents(days = 7, limit = 12): Promise<CalendarEventRow[]> {
+  return await sql<CalendarEventRow[]>`
+    SELECT e.id, e.title, ce.starts_at, ce.ends_at, ce.location,
+           COALESCE((e.metadata ->> 'all_day')::boolean, false) AS all_day
+    FROM calendar_events ce
+    JOIN events e ON e.id = ce.event_id
+    WHERE ce.ends_at >= date_trunc('day', now())
+      AND ce.starts_at < now() + make_interval(days => ${days})
+    ORDER BY ce.starts_at ASC
+    LIMIT ${limit}
+  `;
+}
+
 export type TaskRow = {
   id: string;
   title: string;

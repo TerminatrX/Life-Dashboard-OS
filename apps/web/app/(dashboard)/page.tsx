@@ -4,6 +4,7 @@
 // recommendations card replaces this as the page in E5.
 import { UserButton } from "@clerk/nextjs";
 import { currentUser } from "@clerk/nextjs/server";
+import { CalendarWidget } from "@/components/widgets/calendar/calendar-widget";
 import { TasksWidget } from "@/components/widgets/tasks/tasks-widget";
 import { api } from "@/lib/api";
 import { clerkEnabled } from "@/lib/auth-mode";
@@ -61,6 +62,8 @@ export default async function DashboardPage() {
             {apiStatus}
           </span>
         </p>
+
+        <CalendarWidget />
 
         <TasksWidget />
 

@@ -43,6 +43,22 @@ class Settings(BaseSettings):
     # Shared secret for system-scoped endpoints (worker -> API).
     system_api_secret: str = ""
 
+    # --- Google Calendar connector (E3). Unset = connector disabled; the
+    # connect endpoint returns 503 and the widget shows a setup hint.
+    # See docs/setup-google.md for the console steps that produce these.
+    google_client_id: str = ""
+    google_client_secret: str = ""
+    google_redirect_uri: str = "http://localhost:8000/api/v1/google/callback"
+    # urlsafe-base64 of 32 random bytes; encrypts OAuth tokens at rest and
+    # signs the OAuth state parameter. Generation command: docs/setup-google.md.
+    token_encryption_key: str = ""
+    # Where the OAuth callback sends the browser back to.
+    web_base_url: str = "http://localhost:3000"
+
+    @property
+    def google_configured(self) -> bool:
+        return bool(self.google_client_id and self.google_client_secret)
+
     @property
     def resolved_jwks_url(self) -> str:
         if self.clerk_jwks_url:
