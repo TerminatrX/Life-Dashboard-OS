@@ -2,10 +2,12 @@ from fastapi import FastAPI
 
 from app.core.config import get_settings
 from app.modules.auth.router import system_router, user_router
+from app.modules.domain.tasks_router import router as tasks_router
 
 app = FastAPI(title="Life Dashboard OS API", version="0.1.0")
 
 app.include_router(user_router, prefix="/api/v1")
+app.include_router(tasks_router, prefix="/api/v1")
 app.include_router(system_router, prefix="/internal")
 
 

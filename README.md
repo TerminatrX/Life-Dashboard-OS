@@ -128,12 +128,14 @@ compose.yaml  Local full-stack: postgres+pgvector, redis, api (auto-migrates),
 
 ## Status
 
-E2 (data foundation & contracts) complete: schema v1 under Alembic with the
-idempotency constraint on `events`, auto-migration on api start, the
-OpenAPI→TS contracts bridge with a CI drift check, and the RSC read path
-rendering seeded data. E1 note: the app is **local-first** (owner decision,
-2026-07-04) — no login (`AUTH_MODE=local`), loopback-only ports; the Clerk +
-Vercel/Railway path is built but dormant
-([docs/setup-deploy.md](docs/setup-deploy.md)). Next: E3 — calendar
-connector (needs Google Cloud setup) and/or E4 — manual tasks (no external
-dependencies). See [docs/epics.md](docs/epics.md) for the full sequence.
+E4 (manual tasks) complete: owner-scoped CRUD at `/api/v1/tasks`, the tasks
+widget (quick-add ≤10s capture, done toggle, delete) with mutations flowing
+through server actions → typed contracts client, and the first component
+tests (jsdom). E2 gave it the foundation: schema v1 under Alembic,
+auto-migration on api start, contracts drift check in CI, RSC read path.
+The app is **local-first** (owner decision, 2026-07-04) — no login
+(`AUTH_MODE=local`), loopback-only ports; the Clerk + Vercel/Railway path is
+dormant ([docs/setup-deploy.md](docs/setup-deploy.md)). Next: E3 — calendar
+connector (needs ~15 min of Google Cloud console setup, see
+docs/epics.md E3), then E5 — the recommendation agent.
+See [docs/epics.md](docs/epics.md) for the full sequence.

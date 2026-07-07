@@ -4,6 +4,7 @@
 // recommendations card replaces this as the page in E5.
 import { UserButton } from "@clerk/nextjs";
 import { currentUser } from "@clerk/nextjs/server";
+import { TasksWidget } from "@/components/widgets/tasks/tasks-widget";
 import { api } from "@/lib/api";
 import { clerkEnabled } from "@/lib/auth-mode";
 import { recentEvents, type EventRow } from "@/lib/db";
@@ -60,6 +61,8 @@ export default async function DashboardPage() {
             {apiStatus}
           </span>
         </p>
+
+        <TasksWidget />
 
         <section className="w-full max-w-md">
           <h2 className="mb-2 text-sm font-medium opacity-70">Recent events</h2>

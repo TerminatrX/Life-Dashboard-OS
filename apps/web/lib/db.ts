@@ -33,3 +33,20 @@ export async function recentEvents(limit = 5): Promise<EventRow[]> {
     LIMIT ${limit}
   `;
 }
+
+export type TaskRow = {
+  id: string;
+  title: string;
+  status: "open" | "done";
+  due_at: Date | null;
+  priority: "low" | "medium" | "high";
+};
+
+// Same ordering as the API's list_tasks: open first, soonest due, newest.
+export async function listTasks(): Promise<TaskRow[]> {
+  return await sql<TaskRow[]>`
+    SELECT id, title, status, due_at, priority
+    FROM tasks
+    ORDER BY status DESC, due_at ASC NULLS LAST, created_at DESC
+  `;
+}
