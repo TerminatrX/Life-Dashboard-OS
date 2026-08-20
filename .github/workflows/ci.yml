@@ -89,6 +89,30 @@ jobs:
       # the working tree is dirty here and the build fails.
       - run: git diff --exit-code -- packages/contracts
 
+  privacy:
+    name: Privacy (secret scan + tracked artifacts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # gitleaks scans the whole history, not just the tip
+      - name: Install gitleaks
+        # Pinned: a scanner whose rules change silently is one you stop
+        # trusting. Bump deliberately.
+        env:
+          URL: https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+        run: |
+          curl -sSfL "$URL" | tar -xz -C /usr/local/bin gitleaks
+          gitleaks version
+      # --redact keeps a finding from printing the secret into a public CI log.
+      # Config: .gitleaks.toml (default rules + one narrow CI-placeholder allow).
+      - name: Secret scan
+        run: gitleaks git --redact --no-banner --exit-code 1 .
+      # The other half: whole file classes that must never be tracked at all
+      # (env files, key material, dumps, exports, logs). See docs/privacy.md.
+      - name: Tracked-artifact check
+        run: python3 apps/api/src/app/tools/repo_privacy.py --root .
+
   docker:
     name: Docker (api image builds)
     runs-on: ubuntu-latest

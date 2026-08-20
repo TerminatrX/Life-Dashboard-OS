@@ -1,94 +1,95 @@
-// Walking-skeleton page: proves web → api wiring (typed contracts client)
-// and web → db wiring (RSC read path) end to end. Local-first: no login
-// unless Clerk keys are configured (see lib/auth-mode.ts). The
-// recommendations card replaces this as the page in E5.
-import { UserButton } from "@clerk/nextjs";
-import { currentUser } from "@clerk/nextjs/server";
+// Today — the product surface (CLAUDE.md: recommendations over dashboards).
+// The layout is built for what E5 will put here: ranked priorities with
+// rationale and evidence on top, the raw signal (schedule, tasks) below as
+// the evidence panels that answer "why?".
+//
+// Until the agent exists this page does NOT invent recommendations. Personal
+// runtimes see an honest empty state; `DEMO_MODE=1` shows clearly-labelled
+// synthetic cards so the layout can be reviewed without anyone's real data.
+import Link from "next/link";
+import { Sparkles } from "lucide-react";
+import { RecommendationList } from "@/components/recommendations/recommendation-list";
+import { PageHeader } from "@/components/shell/page-header";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { CalendarWidget } from "@/components/widgets/calendar/calendar-widget";
 import { TasksWidget } from "@/components/widgets/tasks/tasks-widget";
-import { api } from "@/lib/api";
-import { clerkEnabled } from "@/lib/auth-mode";
-import { recentEvents, type EventRow } from "@/lib/db";
+import { demoModeEnabled } from "@/lib/demo";
+import { demoRecommendations } from "@/lib/demo-data";
+import { formatLongDate } from "@/lib/time";
 
-export const dynamic = "force-dynamic";
-
-async function getApiStatus(): Promise<string> {
-  try {
-    const { data } = await api.GET("/healthz", {
-      cache: "no-store",
-      // A hung (not down) API must not block the render indefinitely.
-      signal: AbortSignal.timeout(3000),
-    });
-    return data?.status ?? "unhealthy";
-  } catch {
-    return "unreachable";
-  }
-}
-
-async function getRecentEvents(): Promise<EventRow[] | null> {
-  try {
-    return await recentEvents(5);
-  } catch {
-    return null; // database down ≠ page down
-  }
-}
-
-export default async function DashboardPage() {
-  const withClerk = clerkEnabled();
-  const [apiStatus, events, user] = await Promise.all([
-    getApiStatus(),
-    getRecentEvents(),
-    withClerk ? currentUser() : Promise.resolve(null),
-  ]);
+export default function TodayPage() {
+  const demo = demoModeEnabled();
+  const now = new Date();
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col p-8">
-      <header className="flex items-center justify-between">
-        <span className="text-sm opacity-70">
-          {withClerk ? user?.primaryEmailAddress?.emailAddress : "local mode"}
-        </span>
-        {withClerk && <UserButton />}
-      </header>
-      <main className="flex flex-1 flex-col items-center justify-center gap-6">
-        <h1 className="text-3xl font-semibold tracking-tight">Life Dashboard OS</h1>
-        <p className="text-sm opacity-70">
-          Walking skeleton — widgets arrive with E3/E4, recommendations with E5.
-        </p>
-        <p className="text-sm">
-          API status:{" "}
-          <span
-            className={apiStatus === "ok" ? "font-mono text-green-600" : "font-mono text-red-600"}
+    <div className="mx-auto flex max-w-4xl flex-col gap-6">
+      <PageHeader
+        eyebrow={formatLongDate(now)}
+        title="Today"
+        description="What deserves your attention, and the evidence behind it."
+      />
+
+      <section aria-labelledby="priorities-heading" className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2
+            id="priorities-heading"
+            className="flex items-center gap-2 text-[11px] font-semibold tracking-[0.1em] text-muted-foreground uppercase"
           >
-            {apiStatus}
-          </span>
-        </p>
+            <Sparkles aria-hidden className="size-3.5 text-accent" />
+            Priorities
+          </h2>
+          {demo && <Badge variant="accent">Synthetic demo data</Badge>}
+        </div>
 
-        <CalendarWidget />
-
-        <TasksWidget />
-
-        <section className="w-full max-w-md">
-          <h2 className="mb-2 text-sm font-medium opacity-70">Recent events</h2>
-          {events === null ? (
-            <p className="text-sm text-red-600">database unreachable</p>
-          ) : events.length === 0 ? (
-            <p className="text-sm opacity-70">
-              none yet — run <code className="font-mono">pnpm seed</code>
+        {demo ? (
+          <>
+            <RecommendationList initial={demoRecommendations()} />
+            <p className="text-xs text-muted-foreground">
+              Demo mode: these examples are invented and resolve locally — nothing is stored.
             </p>
-          ) : (
-            <ul className="divide-y rounded-md border text-sm">
-              {events.map((event) => (
-                <li key={event.id} className="flex items-baseline justify-between gap-3 px-3 py-2">
-                  <span className="truncate">{event.title}</span>
-                  <span className="shrink-0 font-mono text-xs opacity-60">
-                    {event.kind} · {event.occurred_at.toISOString().slice(0, 10)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </main>
+          </>
+        ) : (
+          <EmptyState
+            title="No recommendations yet"
+            hint={
+              <>
+                The recommendation agent lands in E5. Until then this page shows the raw signal it
+                will reason over. Want to see the layout with data?{" "}
+                <code className="font-mono">pnpm seed</code> then run the web app with{" "}
+                <code className="font-mono">DEMO_MODE=1</code>.
+              </>
+            }
+          />
+        )}
+      </section>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <CalendarWidget days={1} title="Today’s schedule" limit={8} />
+        <TasksWidget title="Tasks" limit={6} openOnly />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Jarvis</CardTitle>
+          <Badge variant="muted">E5</Badge>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground">
+            Ask-anything lands with the agent. The command bar (
+            <kbd className="font-mono text-xs">⌘K</kbd>) already navigates the app; when the agent
+            ships it answers here, with evidence attached to every claim.
+          </p>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Read-only by design: nothing in this system writes to an external service without an
+            explicit approval step.{" "}
+            <Link href="/integrations" className="text-accent underline-offset-2 hover:underline">
+              Integrations
+            </Link>
+          </p>
+        </CardContent>
+      </Card>
     </div>
   );
 }

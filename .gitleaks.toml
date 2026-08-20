@@ -1,0 +1,27 @@
+# Gitleaks configuration for a PUBLIC repository (docs/privacy.md).
+#
+# Starts from the upstream default rule set and narrows it in exactly one
+# place. Allowlists here must stay path- AND value-scoped: a blanket path
+# allowlist would silently stop protecting the file it names, and no real
+# credential or personal value may ever be written into this file to
+# "suppress" a finding — rotate the credential instead.
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = """
+Clerk's public documentation placeholders in CI. They keep the dormant
+Clerk auth path compiling in `pnpm build` and authenticate nothing: the
+publishable key is base64 of a dummy hostname (publishable keys are public
+by design anyway) and the "secret" is the literal word placeholder.
+"""
+# Both conditions must hold — a genuine secret pasted into the workflow file
+# is still a finding, and these strings elsewhere are still findings.
+condition = "AND"
+paths = ['''^\.github/workflows/ci\.yml$''']
+regexTarget = "match"
+regexes = [
+  '''pk_test_Y2xlcmsuZXhhbXBsZS5jb20k''',
+  '''sk_test_placeholder''',
+]

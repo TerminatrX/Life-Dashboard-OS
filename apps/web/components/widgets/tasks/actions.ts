@@ -8,6 +8,13 @@ import { api } from "@/lib/api";
 
 type Priority = "low" | "medium" | "high";
 
+// Tasks are visible on Today (shortlist) and on the Tasks page; quick capture
+// can fire from either, so both are refreshed after every mutation.
+function revalidateTaskViews(): void {
+  revalidatePath("/");
+  revalidatePath("/tasks");
+}
+
 export async function createTask(formData: FormData): Promise<void> {
   const title = String(formData.get("title") ?? "").trim();
   if (!title) return;
@@ -21,7 +28,7 @@ export async function createTask(formData: FormData): Promise<void> {
     body: { title, due_at, priority },
   });
   if (!response.ok) throw new Error(`create task failed: ${response.status}`);
-  revalidatePath("/");
+  revalidateTaskViews();
 }
 
 export async function toggleTask(taskId: string, done: boolean): Promise<void> {
@@ -30,7 +37,7 @@ export async function toggleTask(taskId: string, done: boolean): Promise<void> {
     body: { status: done ? "done" : "open" },
   });
   if (!response.ok) throw new Error(`toggle task failed: ${response.status}`);
-  revalidatePath("/");
+  revalidateTaskViews();
 }
 
 export async function deleteTask(taskId: string): Promise<void> {
@@ -38,5 +45,5 @@ export async function deleteTask(taskId: string): Promise<void> {
     params: { path: { task_id: taskId } },
   });
   if (!response.ok) throw new Error(`delete task failed: ${response.status}`);
-  revalidatePath("/");
+  revalidateTaskViews();
 }

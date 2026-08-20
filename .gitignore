@@ -14,12 +14,58 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 
-# env & secrets — keep the example, never the real thing
+# --- PRIVATE RUNTIME (docs/privacy.md) ---------------------------------------
+# This repository is PUBLIC. Everything below is runtime state that lives on
+# the machine and must never be committed. The patterns are deliberately
+# broad: an over-eager ignore costs one `git add -f`, a missing one costs a
+# disclosure. CI enforces the same classes (app.tools.repo_privacy).
+
+# env & secrets — keep the examples, never the real thing
 .env
 .env.*
 !.env.example
+!.env.template
+!.env.sample
+
+# credentials, key material, OAuth client downloads, token caches
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+client_secret*.json
+credentials.json
+service-account*.json
+*token*.json
+token.pickle
+.credentials/
+
+# databases, dumps, backups, exports
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql.gz
+*.bak
+dumps/
+backups/
+exports/
+
+# logs and agent/LLM traces — these carry calendar, email and prompt context
+*.log
+logs/
+traces/
+
+# private runtime directory: local scratch, uploads, agent memories, provider
+# caches. Nothing in here is ever part of the application.
+private/
+.data/
+
+# machine-local tool settings (absolute paths, per-machine permissions)
+.claude/settings.local.json
 
 # misc
 coverage/
 *.tsbuildinfo
 .DS_Store
+Thumbs.db

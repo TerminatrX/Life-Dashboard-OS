@@ -1,18 +1,114 @@
 @import "tailwindcss";
 
-/* Minimal design tokens; the full shadcn/ui token set lands with the first
-   real component (E3/E4 widgets). */
+/* Design system — dark-first, restrained. Neutral surfaces carry the layout;
+   a single cool accent marks interactive/active state. The token names follow
+   the shadcn/ui contract (components.json: new-york, zinc, cssVariables) so
+   `shadcn add` drops in without a re-theme.
+
+   This app commits to one look: `color-scheme: dark` is set on <html>, so
+   there is no light palette to keep in sync. */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
+  --background: oklch(0.165 0.006 285);
+  --foreground: oklch(0.96 0.002 285);
+
+  /* Elevated surfaces: cards sit just above the page, popovers above cards. */
+  --card: oklch(0.205 0.006 285);
+  --card-foreground: var(--foreground);
+  --popover: oklch(0.235 0.007 285);
+  --popover-foreground: var(--foreground);
+
+  --primary: oklch(0.96 0.002 285);
+  --primary-foreground: oklch(0.19 0.006 285);
+  --secondary: oklch(0.255 0.007 285);
+  --secondary-foreground: var(--foreground);
+
+  --muted: oklch(0.245 0.006 285);
+  --muted-foreground: oklch(0.68 0.008 285);
+
+  /* The one accent. Used for active nav, focus rings, and the Jarvis mark —
+     nothing else, so it keeps meaning something. */
+  --accent: oklch(0.72 0.115 218);
+  --accent-foreground: oklch(0.17 0.02 218);
+  --accent-muted: oklch(0.72 0.115 218 / 0.14);
+
+  --destructive: oklch(0.64 0.17 25);
+  --destructive-foreground: oklch(0.97 0.01 25);
+  --warning: oklch(0.78 0.13 78);
+  --success: oklch(0.72 0.13 155);
+
+  --border: oklch(1 0 0 / 0.09);
+  --input: oklch(1 0 0 / 0.13);
+  --ring: var(--accent);
+
+  --radius: 0.5rem;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-muted: var(--accent-muted);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-success: var(--success);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+
+  --font-sans:
+    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
 }
 
-body {
-  background: var(--color-background);
-  color: var(--color-foreground);
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    /* Tabular figures keep times and counts from shifting between renders. */
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* One focus treatment everywhere; never remove it without replacing it. */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--accent-muted);
+  }
+}
+
+/* Respect users who ask for less motion — the shell's only animations are
+   micro-transitions, so dropping them costs nothing. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -338,6 +338,13 @@ token budgets enforced in code and recorded in `agent_runs.token_usage`.
 
 ## 10. Security considerations (priority-ordered for this system)
 
+0. **The repository is public; the runtime is private** (added E2.5). Source,
+   schema, docs and synthetic demo data are committed; credentials, tokens and
+   all personal content stay in the machine's environment. This is an
+   architectural boundary with its own enforcement (ignore classes, CI secret
+   scanning, synthetic-data tests, logging rules) — see
+   [privacy.md](privacy.md). It constrains every item below: a mitigation that
+   would put personal data in git is not a mitigation.
 1. **Prompt injection is the #1 threat.** The agent reads email; email is
    attacker-controlled input sitting directly in the context window. Layered defenses:
    (a) the **approval gate on every side-effecting action is the hard backstop —

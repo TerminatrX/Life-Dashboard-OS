@@ -1,16 +1,20 @@
 # MVP Implementation Epics
 
-> Status: approved plan · Last updated: 2026-06-11
+> Status: approved plan · Last updated: 2026-08-19
 >
-> Derived from [mvp.md](mvp.md) and [architecture.md](architecture.md). Seven epics,
-> vertically sliced where possible (each ships something visible).
+> Derived from [mvp.md](mvp.md) and [architecture.md](architecture.md). Seven epics
+> plus one interstitial (E2.5), vertically sliced where possible (each ships
+> something visible).
 >
-> Execution order: **E0 → E1 → E2 → E3 ∥ E4 → E5 → E6**. E4 has no dependency on E3,
-> so it is the slack work whenever calendar/OAuth plumbing stalls — which it will.
+> Execution order: **E0 → E1 → E2 → E2.5 → E3 ∥ E4 → E5 → E6**. E4 has no dependency
+> on E3, so it is the slack work whenever calendar/OAuth plumbing stalls — which it
+> will. E2.5 was inserted after the repository went public: it is a foundation epic
+> (privacy boundary + experience shell), not a feature, and it does not change what
+> E3–E6 deliver.
 
 ```
-E0 repo ──► E1 auth+deploy ──► E2 data ──┬──► E3 calendar ──┬──► E5 agent ──► E6 hardening
-                                         └──► E4 tasks ─────┘
+E0 repo ──► E1 auth+deploy ──► E2 data ──► E2.5 privacy+shell ──┬──► E3 calendar ──┬──► E5 agent ──► E6 hardening
+                                                                └──► E4 tasks ─────┘
 ```
 
 ---
@@ -106,6 +110,55 @@ generated TS client is stale.
 
 **Definition of done:** Migrations run automatically on deploy; contract drift breaks
 CI; a dummy seeded event renders through the RSC read path.
+
+---
+
+## E2.5 — Public-repo privacy hardening & Jarvis experience shell
+
+**Objective:** Make the public repository permanently safe to publish, and replace the
+walking-skeleton page with the application shell every later epic ships into. No new
+domain functionality.
+
+**Dependencies:** E2. **Inserted:** 2026-08-19, after the repository was made public —
+the privacy boundary is cheapest to establish before connectors start writing personal
+data into the database, and the shell is cheapest to establish before E5 designs a page
+inside it.
+
+**Deliverables:**
+- Privacy invariants in `CLAUDE.md` (public-repo, data boundary, synthetic-data,
+  logging, AI/agent, screenshot) + `docs/privacy.md` as the contributor-facing rules
+- Hardened `.gitignore`/`.dockerignore` artifact classes; documented `private/` runtime
+  directory; footgun fixes (seed no longer logs the owner email, the UI no longer
+  renders the account email)
+- CI `privacy` job: gitleaks (pinned, full history, redacted) + a tracked-artifact
+  check (`app.tools.repo_privacy`)
+- Synthetic demo dataset (`app.demo_data`, persona *Alex Example*) written by
+  `pnpm seed` / removed by `pnpm seed:clear`; `DEMO_MODE=1` presentation flag
+- Permanent shell: sidebar (Primary/Plan/Life/System, planned domains labelled, not
+  faked), top bar with `Ask Jarvis anything…` (⌘K) and quick capture, right context
+  rail, dark-first design tokens + shadcn-shaped UI primitives
+- Today page: priorities → schedule → tasks, with the recommendation card primitive
+  (action, rationale, priority, estimate, related goal/project, evidence,
+  "Why am I seeing this?", Accept/Done/Dismiss)
+
+**Files likely affected:** `CLAUDE.md`, `docs/privacy.md`, `.gitignore`,
+`.dockerignore`, `.gitleaks.toml`, `.github/workflows/ci.yml`,
+`apps/api/src/app/{demo_data.py, seed.py, tools/repo_privacy.py}`,
+`apps/web/app/(dashboard)/*`, `apps/web/components/{ui,shell,recommendations}/*`,
+`apps/web/lib/{demo.ts, demo-data.ts, status.ts, time.ts}`
+
+**Testing requirements:** synthetic-data invariants (no non-reserved addresses, no
+phone-shaped strings, evidence on every demo recommendation); seed emits no email in
+logs (DB-gated); tracked-artifact matcher unit tests + the real index; nav honesty
+(planned items have no route); command bar opens/filters/escapes and refuses to fake an
+answer; recommendation card evidence disclosure and Accept/Done/Dismiss.
+
+**Definition of done:** gitleaks and the artifact check pass in CI; a fresh clone with
+`pnpm seed` + `DEMO_MODE=1` shows a polished app containing only synthetic data; no
+surface renders the owner's email; all pre-existing quality gates still pass.
+
+**Explicitly not in E2.5:** no LLM behind the command bar, no recommendation
+persistence, no new domains, no git-history rewrite.
 
 ---
 
@@ -228,6 +281,9 @@ failure modes that will actually occur.
 
 ## Scheduling notes
 
+0. **E2.5 is a one-time foundation cost** (2026-08-19). It buys the privacy boundary a
+   public repository needs and the UI shell E3–E5 render into; it adds no domain
+   functionality and no schema. Everything below is unchanged by it.
 1. **E3 is the schedule risk** (OAuth + sync semantics + deployed-callback iteration);
    E4 exists as parallel slack.
 2. **E5's eval split** (structural-on-PR, behavioral-nightly) keeps CI fast without

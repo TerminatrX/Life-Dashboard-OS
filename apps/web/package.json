@@ -13,7 +13,9 @@
   "dependencies": {
     "@clerk/nextjs": "^6.39.5",
     "@lifedash/contracts": "workspace:*",
+    "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "lucide-react": "^1.33.0",
     "next": "^15.3.3",
     "openapi-fetch": "^0.17.0",
     "postgres": "^3.4.9",

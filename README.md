@@ -6,6 +6,12 @@ Recommendations over dashboards — see [CLAUDE.md](CLAUDE.md) for principles,
 [docs/architecture.md](docs/architecture.md) for the design,
 [docs/mvp.md](docs/mvp.md) for scope, and [docs/epics.md](docs/epics.md) for the plan.
 
+> **This repository is public; the data it operates on is not.** The repo holds
+> the application, schemas, docs and *synthetic* demo data only. Credentials,
+> OAuth tokens, calendar contents, tasks and logs live in the local runtime and
+> are never committed. Read [docs/privacy.md](docs/privacy.md) before
+> contributing, screenshotting, or writing a fixture.
+
 ## Stack
 
 | Layer | Tech |
@@ -28,14 +34,25 @@ Recommendations over dashboards — see [CLAUDE.md](CLAUDE.md) for principles,
 ```sh
 pnpm install                # JS workspace deps
 pnpm local                  # compose up (postgres, redis, api, worker) + web dev server
-pnpm seed                   # optional: demo data (local owner user + one event)
+pnpm seed                   # optional: synthetic demo data (fictional persona)
 ```
 
-Then open `http://localhost:3000`. The dashboard shows the live API status
-and recent events — if the status says `ok` and the seeded event renders,
-the whole skeleton (web → api, web → db, migrations) is wired. No accounts,
+Then open `http://localhost:3000`. **Today** is the product surface; Calendar,
+Tasks, Activity, Integrations and Settings hang off the sidebar. No accounts,
 no sign-up, no `.env` file needed. The api container runs
 `alembic upgrade head` before serving, so the schema is always current.
+
+**Demo mode** — see the app populated, with no personal account anywhere:
+
+```sh
+pnpm seed                   # writes synthetic calendar + tasks (source='demo')
+$env:DEMO_MODE='1'; pnpm dev    # PowerShell   (bash: DEMO_MODE=1 pnpm dev)
+pnpm seed:clear             # removes the demo rows; real data untouched
+```
+
+Demo mode only changes presentation: it labels the runtime as demo and shows
+example recommendation cards where the E5 agent will later put real ones. A
+personal runtime never displays invented data.
 
 **Local-first (E1):** this is a single-user app that lives on your machine.
 `AUTH_MODE=local` (the default) means no login; the API and web ports bind to
@@ -95,19 +112,27 @@ from scratch — dev data is disposable (`pnpm seed` restores the demo data).
 
 ```
 apps/
-  web/        Next.js app — dashboard UI (local mode; dormant Clerk auth)
-    lib/      api.ts (typed contracts client), db.ts (read-only RSC reads)
+  web/        Next.js app — the Jarvis shell (local mode; dormant Clerk auth)
+    app/(dashboard)/  layout = shell; Today, Calendar, Tasks, Activity,
+                      Integrations, Settings
+    components/ ui/ (primitives), shell/ (sidebar, ⌘K command bar, context
+                rail), recommendations/ (card + evidence), widgets/ (calendar,
+                tasks — one folder per evidence widget)
+    lib/      api.ts (typed contracts client), db.ts (read-only RSC reads),
+              status.ts, time.ts, demo.ts + demo-data.ts (synthetic)
   api/        FastAPI app + worker (one Docker image, two entrypoints)
-    src/app/  Python package: app.main, app.worker, app.seed, app.core.*
-              (config, db), app.modules.auth, app.modules.domain (models,
-              event upserts)
+    src/app/  Python package: app.main, app.worker, app.seed, app.demo_data
+              (synthetic dataset), app.core.* (config, db), app.modules.auth,
+              app.modules.domain (models, event upserts), app.modules.ingest,
+              app.tools.repo_privacy (public-repo tripwire)
     migrations/  Alembic migrations (schema v1: users, connected_accounts,
                  events, calendar_events, tasks, recommendations, agent_runs)
 packages/
   contracts/  openapi.json (exported from FastAPI) + generated TS types —
               the ONLY bridge between the Python and TS worlds
 infra/        Dockerfiles and deploy config (Railway config-as-code, dormant)
-docs/         Architecture, MVP scope, epics, deploy setup
+docs/         Architecture, MVP scope, epics, privacy boundary, setup guides
+private/      (git-ignored, create on demand) private runtime scratch/exports
 compose.yaml  Local full-stack: postgres+pgvector, redis, api (auto-migrates),
               worker, web*
 ```
@@ -125,8 +150,17 @@ compose.yaml  Local full-stack: postgres+pgvector, redis, api (auto-migrates),
   (incl. migration-cycle + upsert-idempotency tests against a pgvector
   service container)
 - **contracts:** regenerate openapi.json + TS types; fail on drift
+- **privacy:** gitleaks (pinned, full history, redacted output) + the
+  tracked-artifact check (`pnpm privacy`) — see [docs/privacy.md](docs/privacy.md)
 
 ## Status
+
+E2.5 done: the repository is hardened for public disclosure (privacy
+invariants in CLAUDE.md + [docs/privacy.md](docs/privacy.md), artifact-class
+ignores, CI secret scan, synthetic demo data, no personal values in logs or
+UI chrome) and the walking skeleton is replaced by the permanent Jarvis shell
+— sidebar, `⌘K` command bar, quick capture, context rail, and a Today page
+built around the recommendation card with evidence and Accept/Done/Dismiss.
 
 E3 (calendar connector) code-complete: OAuth connect flow with an AES-GCM
 token vault, incremental sync via `syncToken` (410 → full resync, −14/+30

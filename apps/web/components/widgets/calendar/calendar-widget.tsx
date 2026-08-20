@@ -1,107 +1,97 @@
-// Calendar evidence widget (E3): today/upcoming list plus connection state —
+// Calendar evidence widget (E3): schedule list plus connection state —
 // connect button, reconnect banner on token death (weekly in Google testing
 // mode), and a stale-data warning when the poll has fallen behind.
-import { api } from "@/lib/api";
+//
+// One component, two placements: Today renders a single-day window, the
+// Calendar page renders the week.
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/ui/empty-state";
 import { upcomingCalendarEvents, type CalendarEventRow } from "@/lib/db";
-import { connectGoogle } from "./actions";
+import { calendarHealth, getGoogleStatus } from "@/lib/status";
+import { formatDayLabel, formatTimeRange, isSameDay } from "@/lib/time";
+import { ConnectGoogleButton } from "./connect-button";
 
-const STALE_AFTER_MINUTES = 15;
-
-type GoogleStatus = {
-  configured: boolean;
-  connected: boolean;
-  status?: "active" | "reauth_required" | "disabled" | null;
-  last_synced_at?: string | null;
+type Props = {
+  /** Window in days from today. 1 = today only. */
+  days?: number;
+  title?: string;
+  limit?: number;
 };
 
-async function getStatus(): Promise<GoogleStatus | null> {
-  try {
-    const { data } = await api.GET("/api/v1/google/status", {
-      cache: "no-store",
-      signal: AbortSignal.timeout(3000),
-    });
-    return data ?? null;
-  } catch {
-    return null; // API down: the widget still renders whatever the DB has
-  }
+function timeLabel(event: CalendarEventRow, now: Date, days: number): string {
+  if (event.all_day) return days > 1 ? `${formatDayLabel(event.starts_at, now)} · all day` : "all day";
+  const range = formatTimeRange(event.starts_at, event.ends_at);
+  return days > 1 && !isSameDay(event.starts_at, now)
+    ? `${formatDayLabel(event.starts_at, now)} · ${range}`
+    : range;
 }
 
-function ConnectButton({ label }: { label: string }) {
-  return (
-    <form action={connectGoogle}>
-      <button
-        type="submit"
-        className="rounded-md border px-3 py-1.5 text-sm font-medium hover:bg-black/5 dark:hover:bg-white/10"
-      >
-        {label}
-      </button>
-    </form>
-  );
-}
-
-function eventLabel(event: CalendarEventRow): string {
-  const day = event.starts_at.toISOString().slice(5, 10);
-  if (event.all_day) return `${day} · all day`;
-  const hhmm = (d: Date) =>
-    `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-  return `${day} · ${hhmm(event.starts_at)}–${hhmm(event.ends_at)}`;
-}
-
-export async function CalendarWidget() {
+export async function CalendarWidget({ days = 7, title = "Calendar", limit = 12 }: Props) {
+  const now = new Date();
   const [status, events] = await Promise.all([
-    getStatus(),
-    upcomingCalendarEvents().catch(() => null),
+    getGoogleStatus(),
+    upcomingCalendarEvents(days, limit).catch(() => null),
   ]);
-
-  const lastSynced = status?.last_synced_at ? new Date(status.last_synced_at) : null;
-  const staleMinutes = lastSynced
-    ? Math.round((Date.now() - lastSynced.getTime()) / 60_000)
-    : null;
+  const health = calendarHealth(status, now);
 
   return (
-    <section className="w-full max-w-md">
-      <h2 className="mb-2 text-sm font-medium opacity-70">Calendar</h2>
-
-      {status?.status === "reauth_required" && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-sm">
-          <span>Calendar disconnected — data below may be stale.</span>
-          <ConnectButton label="Reconnect" />
-        </div>
-      )}
-      {status?.status === "active" &&
-        staleMinutes !== null &&
-        staleMinutes > STALE_AFTER_MINUTES && (
-          <p className="mb-2 text-xs text-amber-600">
-            last synced {staleMinutes} min ago — worker may be behind
-          </p>
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+        {status?.connected && (
+          <Badge variant={health.tone === "ok" ? "muted" : "warning"}>{health.detail}</Badge>
+        )}
+      </CardHeader>
+      <CardContent>
+        {status?.status === "reauth_required" && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warning/30 bg-warning/10 px-3 py-2 text-sm">
+            <span>Calendar disconnected — data below may be stale.</span>
+            <ConnectGoogleButton label="Reconnect" />
+          </div>
         )}
 
-      {status !== null && !status.configured && (
-        <p className="mb-3 text-sm opacity-70">
-          Google Calendar isn&apos;t configured — follow{" "}
-          <code className="font-mono">docs/setup-google.md</code> (~15 min, one time).
-        </p>
-      )}
-      {status !== null && status.configured && !status.connected && (
-        <div className="mb-3">
-          <ConnectButton label="Connect Google Calendar" />
-        </div>
-      )}
+        {status !== null && !status.configured && (
+          <p className="mb-3 text-sm text-muted-foreground">
+            Google Calendar isn&apos;t configured — follow{" "}
+            <code className="font-mono text-xs">docs/setup-google.md</code> (~15 min, one time).
+          </p>
+        )}
+        {status !== null && status.configured && !status.connected && (
+          <div className="mb-3">
+            <ConnectGoogleButton label="Connect Google Calendar" />
+          </div>
+        )}
 
-      {events === null ? (
-        <p className="text-sm text-red-600">database unreachable</p>
-      ) : events.length === 0 ? (
-        <p className="text-sm opacity-70">nothing scheduled in the next 7 days</p>
-      ) : (
-        <ul className="divide-y rounded-md border text-sm">
-          {events.map((event) => (
-            <li key={event.id} className="flex items-baseline justify-between gap-3 px-3 py-2">
-              <span className="truncate">{event.title}</span>
-              <span className="shrink-0 font-mono text-xs opacity-60">{eventLabel(event)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
+        {events === null ? (
+          <p className="text-sm text-destructive">database unreachable</p>
+        ) : events.length === 0 ? (
+          <EmptyState
+            title={days > 1 ? "Nothing scheduled in the next 7 days" : "Nothing scheduled today"}
+            hint={
+              status?.connected
+                ? undefined
+                : "Connect Google Calendar, or run `pnpm seed` for synthetic demo data."
+            }
+          />
+        ) : (
+          <ul className="-mx-1 divide-y divide-border">
+            {events.map((event) => (
+              <li key={event.id} className="flex items-baseline gap-3 px-1 py-2">
+                <span className="w-28 shrink-0 font-mono text-xs text-muted-foreground">
+                  {timeLabel(event, now, days)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-sm">{event.title}</span>
+                {event.location && (
+                  <span className="hidden max-w-40 shrink-0 truncate text-xs text-muted-foreground sm:inline">
+                    {event.location}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </CardContent>
+    </Card>
   );
 }

@@ -14,7 +14,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   const shell = (
-    <html lang="en">
+    // Dark-first by commitment, not by toggle: `color-scheme` tells the
+    // browser to render form controls and scrollbars dark too.
+    <html lang="en" style={{ colorScheme: "dark" }}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
